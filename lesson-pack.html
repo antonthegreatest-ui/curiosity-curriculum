@@ -1069,6 +1069,31 @@ function parsePLIM(text) {
   return out;
 }
 
+/* Make the AI's mapping reply line up with the real target IDs and phase keys */
+const PHASE_ALIASES = { 'do now': 'do_now', 'donow': 'do_now', 'do_now': 'do_now', '1': 'do_now', 'engage': 'engage', '2': 'engage', 'learn': 'learn', '3': 'learn', 'build': 'build', '4': 'build', 'apply': 'apply', '5': 'apply', 'review': 'review', '6': 'review' };
+function normPhase(v) {
+  const k = String(v || '').toLowerCase().replace(/^\d\.\s*/, '').replace(/[^a-z0-9_ ]/g, '').trim();
+  return PHASE_ALIASES[k] || PHASE_ALIASES[k.replace(/_/g, ' ')] || (PHASE[k] ? k : null);
+}
+function normId(v, targets) {
+  const raw = String(v || '').trim();
+  const head = (raw.match(/^[A-Za-z]{1,3}\d{1,2}b?/) || [raw])[0].toUpperCase();
+  const t = targets.find(x => x.id.toUpperCase() === head) || targets.find(x => x.id.toUpperCase() === raw.toUpperCase());
+  return t ? t.id : null;
+}
+function cleanMappings(list, targets) {
+  if (typeof list === 'string') { try { list = JSON.parse(list); } catch (_) { list = []; } }
+  if (!Array.isArray(list)) list = [];
+  const seenP = new Set(), seenT = new Set(), out = [];
+  list.forEach(m => {
+    if (!m || typeof m !== 'object') return;
+    const phase = normPhase(m.phase), id = normId(m.id ?? m.target_id ?? m.target, targets);
+    if (!phase || !id || seenP.has(phase) || seenT.has(id)) return;
+    seenP.add(phase); seenT.add(id); out.push({ ...m, phase, id });
+  });
+  return out.sort((a, b) => PHASE[a.phase].num - PHASE[b.phase].num);
+}
+
 let LEARNERS = [];   // {ref, text, targets[]}
 function addLearner(seed = {}) {
   if (LEARNERS.length >= 4) { toast('Four learners at most'); return; }
@@ -1311,10 +1336,7 @@ Rules:
 ${STYLE_RULES}
 
 Respond ONLY with valid JSON: {"mappings":[{"phase":"do_now","id":"","board":"","look_for":"","prompt":""}],"note":""}`, 1200);
-        const byId = Object.fromEntries(w.targets.map(t => [t.id, t]));
-        const seenP = new Set(), seenT = new Set();
-        const maps = (r.mappings || []).filter(m => byId[m.id] && PHASE[m.phase] && !seenP.has(m.phase) && !seenT.has(m.id) && seenP.add(m.phase) && seenT.add(m.id))
-          .sort((a, b) => PHASE[a.phase].num - PHASE[b.phase].num);
+        const maps = cleanMappings(r.mappings, w.targets);
         step(S_MAP + i, maps.length ? 'done' : 'fail');
         return { ref: w.ref, targets: w.targets, maps, note: r.note || '' };
       } catch (e) {
