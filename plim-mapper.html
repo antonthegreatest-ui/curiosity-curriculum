@@ -217,20 +217,20 @@ footer a { color: var(--ink-light); }
 .faces img{width:26px;height:26px}
 .ws-teacher{background:#e7e5e4;color:#44403c;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-top:10px}
 .ws-teacher b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-.tb{width:1123px;max-width:100%;padding:26px 28px;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#1c1917;background:#faf6ef;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.tb-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
-.tb-top h2{font-family:'Lora',Georgia,serif;font-size:24px}
-.tb-top span{font-size:13px;color:#57534e}
-.tb-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-.tb-col{--c:#444;--l:#eee;background:var(--l);border:2px solid var(--c);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.tb-head{background:var(--c);color:#fff;text-align:center;padding:10px 6px 8px;font-size:14px}
-.tb-head img{width:46px;height:46px;display:block;margin:0 auto 4px;background:#fff;border-radius:8px}
-.tb-card{background:#fff;margin:10px 8px;border-radius:10px;border:1px solid #e7e0d8;padding:10px;flex:1;display:flex;flex-direction:column;gap:8px;min-height:190px}
-.tb-task{font-weight:700;font-size:14px;line-height:1.4;flex:1}
-.tb-target{font-size:12px;font-weight:700;background:#fdf6e3;border:1.5px solid #d4a017;border-radius:8px;padding:6px 7px}
-.tb-done{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
-.tb-box{width:24px;height:24px;border:2px solid #1c1917;border-radius:5px;background:#fff}
-.tb-learn{font-size:11.5px;font-style:italic;color:#44403c;padding:0 10px 10px;line-height:1.4}
+.tb{width:794px;max-width:100%;padding:28px 30px;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#1c1917;background:#faf6ef;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tb-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.tb-top h2{font-family:'Lora',Georgia,serif;font-size:24px;line-height:1.2}
+.tb-top span{font-size:13px;color:#57534e;white-space:nowrap}
+.tb-row{--c:#444;--l:#eee;display:flex;align-items:stretch;border:2px solid var(--c);border-radius:12px;overflow:hidden;background:var(--l);margin-bottom:10px;min-height:128px;break-inside:avoid;page-break-inside:avoid}
+.tb-tile{width:112px;flex-shrink:0;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;text-align:center;font-size:14px;line-height:1.15}
+.tb-tile img{width:54px;height:54px;background:#fff;border-radius:9px}
+.tb-tile small{font-size:11px;opacity:.95}
+.tb-main{flex:1;min-width:0;background:#fff;margin:9px 0 9px 9px;border-radius:10px;border:1px solid #e7e0d8;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.tb-task{font-weight:800;font-size:18px;line-height:1.35}
+.tb-learn{font-size:12px;font-style:italic;color:#44403c;line-height:1.4}
+.tb-target{font-size:13px;font-weight:700;background:#fdf6e3;border:1.5px solid #d4a017;border-radius:8px;padding:5px 9px;align-self:flex-start}
+.tb-done{width:88px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:14px}
+.tb-box{width:36px;height:36px;border:2.5px solid #1c1917;border-radius:7px;background:#fff}
 .tm{width:1123px;max-width:100%;padding:26px 28px;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#1c1917;background:#fff}
 .tm h2{font-family:'Lora',Georgia,serif;font-size:22px}
 .tm-sub{font-size:13px;color:#57534e;margin:2px 0 12px}
@@ -737,18 +737,18 @@ function renderWorksheet(lesson, opts = {}) {
     <div class="ws-journey">${PHASES.map(p => chevronHTML(p)).join('')}</div>
     ${kw}${blocks}</div>`;
 }
-/* Task management board: one column per phase, with tick box and "I am learning to" */
+/* Task management board: one row per phase, running down an A4 portrait page */
 function renderBoard(lesson, opts = {}) {
-  const cols = lesson.phases.map(ph => {
+  const rows = lesson.phases.map(ph => {
     const p = PHASE[ph.key]; const tg = opts.targets?.[ph.key];
-    return `<div class="tb-col" style="--c:${p.hex};--l:${p.light}">
-      <div class="tb-head"><img src="${ICONS[p.key]}" alt=""><b>${p.num}. ${p.name}</b></div>
-      <div class="tb-card"><div class="tb-task">${esc(ph.board_card || ph.title || '')}</div>
-      ${tg ? `<div class="tb-target">⭐ ${esc(tg.pupil_text)}</div>` : ''}
-      <div class="tb-done"><span class="tb-box"></span>Done</div></div>
-      <div class="tb-learn">${esc(ph.learning || '')}</div></div>`;
+    return `<div class="tb-row" style="--c:${p.hex};--l:${p.light}">
+      <div class="tb-tile"><img src="${ICONS[p.key]}" alt=""><b>${p.num}. ${p.name}</b>${ph.minutes ? `<small>${esc(ph.minutes)} min</small>` : ''}</div>
+      <div class="tb-main"><div class="tb-task">${esc(ph.board_card || ph.title || '')}</div>
+        ${ph.learning ? `<div class="tb-learn">${esc(ph.learning)}</div>` : ''}
+        ${tg ? `<div class="tb-target">⭐ ${esc(tg.pupil_text)}</div>` : ''}</div>
+      <div class="tb-done"><span class="tb-box"></span>Done</div></div>`;
   }).join('');
-  return `<div class="tb"><div class="tb-top"><h2>${esc(lesson.title || 'Lesson')}</h2><span>${opts.learner ? 'Learner: <b>' + esc(opts.learner) + '</b> · ' : ''}My task board</span></div><div class="tb-grid">${cols}</div></div>`;
+  return `<div class="tb"><div class="tb-top"><h2>${esc(lesson.title || 'Lesson')}</h2><span>${opts.learner ? 'Learner: <b>' + esc(opts.learner) + '</b> · ' : ''}My task board</span></div>${rows}</div>`;
 }
 
 /* Print any rendered output on its own (teacher saves as PDF from the print dialog) */
@@ -849,37 +849,46 @@ async function pptChevron(pptx, slide, p, x, y, w, h, label) {
   slide.addText(label || p.name, { x: x + h * 0.2, y, w: w - h * 0.5, h, fontFace: 'Arial', fontSize: 13, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
 }
 function addBoardSlides(pptx, lesson, opts = {}) {
-  // Slide A: task board columns
+  const W = opts.W || 10, H = opts.H || 5.625, portrait = H > W;
+  // Slide A: task board, one row per phase running down the slide
   const s = pptx.addSlide(); s.background = { color: PPT_BG };
-  s.addText((lesson.title || 'Lesson') + (opts.learner ? '  ·  ' + opts.learner : ''), { x: 0.3, y: 0.15, w: 7.6, h: 0.45, fontFace: 'Georgia', fontSize: 20, bold: true, color: PPT_INK });
-  s.addText('My task board', { x: 7.6, y: 0.18, w: 2.1, h: 0.4, fontFace: 'Arial', fontSize: 12, color: '57534E', align: 'right' });
-  const n = lesson.phases.length, gap = 0.1, cw = (9.4 - gap * (n - 1)) / n;
+  s.addText((lesson.title || 'Lesson') + (opts.learner ? '  ·  ' + opts.learner : ''), { x: 0.3, y: 0.15, w: W - 2.6, h: 0.5, fontFace: 'Georgia', fontSize: portrait ? 22 : 18, bold: true, color: PPT_INK, fit: 'shrink' });
+  s.addText('My task board', { x: W - 2.3, y: 0.2, w: 2, h: 0.4, fontFace: 'Arial', fontSize: 12, color: '57534E', align: 'right' });
+  const n = lesson.phases.length, gap = portrait ? 0.12 : 0.06, top = portrait ? 0.85 : 0.72;
+  const rh = (H - top - 0.25 - gap * (n - 1)) / n;
+  const tileW = portrait ? 1.25 : 1.3, doneW = portrait ? 0.95 : 0.85, x0 = 0.3, rw = W - 0.6;
   lesson.phases.forEach((ph, i) => {
-    const p = PHASE[ph.key], x = 0.3 + i * (cw + gap), tg = opts.targets?.[ph.key];
-    s.addShape(pptx.ShapeType.roundRect, { x, y: 0.75, w: cw, h: 4.65, fill: { color: p.light.slice(1) }, line: { color: p.hex.slice(1), width: 1.5 }, rectRadius: 0.08 });
-    s.addShape(pptx.ShapeType.rect, { x, y: 0.75, w: cw, h: 0.95, fill: { color: p.hex.slice(1) }, line: { color: p.hex.slice(1), width: 0 } });
-    s.addImage({ data: ICONS[p.key], x: x + cw / 2 - 0.27, y: 0.8, w: 0.54, h: 0.54 });
-    s.addText(`${p.num}. ${p.name}`, { x, y: 1.33, w: cw, h: 0.34, fontFace: 'Arial', fontSize: 12, bold: true, color: 'FFFFFF', align: 'center', margin: 0 });
-    s.addShape(pptx.ShapeType.roundRect, { x: x + 0.08, y: 1.8, w: cw - 0.16, h: tg ? 1.55 : 2.25, fill: { color: 'FFFFFF' }, line: { color: 'E7E0D8', width: 1 }, rectRadius: 0.06 });
-    s.addText(ph.board_card || ph.title || '', { x: x + 0.12, y: 1.85, w: cw - 0.24, h: tg ? 1.45 : 2.15, fontFace: 'Arial', fontSize: 12, bold: true, color: PPT_INK, valign: 'top', fit: 'shrink' });
-    if (tg) s.addText('⭐ ' + tg.pupil_text, { x: x + 0.08, y: 3.42, w: cw - 0.16, h: 0.85, fontFace: 'Arial', fontSize: 10, bold: true, color: PPT_INK, fill: { color: 'FDF6E3' }, line: { color: 'D4A017', width: 1 }, valign: 'middle', fit: 'shrink' });
-    s.addShape(pptx.ShapeType.rect, { x: x + 0.15, y: 4.45, w: 0.32, h: 0.32, fill: { color: 'FFFFFF' }, line: { color: PPT_INK, width: 1.25 } });
-    s.addText('Done', { x: x + 0.52, y: 4.45, w: cw - 0.6, h: 0.32, fontFace: 'Arial', fontSize: 12, bold: true, color: PPT_INK, valign: 'middle', margin: 0 });
-    s.addText(String(ph.learning || ''), { x: x + 0.06, y: 4.82, w: cw - 0.12, h: 0.55, fontFace: 'Arial', fontSize: 8, italic: true, color: '57534E', valign: 'top', fit: 'shrink' });
+    const p = PHASE[ph.key], y = top + i * (rh + gap), tg = opts.targets?.[ph.key];
+    s.addShape(pptx.ShapeType.roundRect, { x: x0, y, w: rw, h: rh, fill: { color: p.light.slice(1) }, line: { color: p.hex.slice(1), width: 1.5 }, rectRadius: 0.08 });
+    s.addShape(pptx.ShapeType.rect, { x: x0, y, w: tileW, h: rh, fill: { color: p.hex.slice(1) }, line: { color: p.hex.slice(1), width: 0 } });
+    const ic = Math.min(rh * 0.5, 0.75);
+    s.addImage({ data: ICONS[p.key], x: x0 + tileW / 2 - ic / 2, y: y + rh * 0.1, w: ic, h: ic });
+    s.addText(`${p.num}. ${p.name}` + (ph.minutes ? `\n${ph.minutes} min` : ''), { x: x0, y: y + rh * 0.1 + ic, w: tileW, h: rh * 0.9 - ic, fontFace: 'Arial', fontSize: portrait ? 12 : 9, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0, fit: 'shrink' });
+    const cx = x0 + tileW + 0.08, cw = rw - tileW - doneW - 0.08;
+    s.addShape(pptx.ShapeType.roundRect, { x: cx, y: y + 0.07, w: cw, h: rh - 0.14, fill: { color: 'FFFFFF' }, line: { color: 'E7E0D8', width: 1 }, rectRadius: 0.06 });
+    const parts = [{ text: ph.board_card || ph.title || '', options: { bold: true, fontSize: portrait ? 18 : 13, breakLine: true } }];
+    if (ph.learning) parts.push({ text: ph.learning, options: { italic: true, fontSize: portrait ? 11 : 8, color: '44403C', breakLine: true } });
+    if (tg) parts.push({ text: '⭐ ' + tg.pupil_text, options: { bold: true, fontSize: portrait ? 12 : 9, color: '7A5B00' } });
+    s.addText(parts, { x: cx + 0.08, y: y + 0.1, w: cw - 0.16, h: rh - 0.2, fontFace: 'Arial', color: PPT_INK, valign: 'middle', fit: 'shrink', margin: 2 });
+    const b = Math.min(0.42, rh * 0.4), bx = x0 + rw - doneW / 2 - b / 2;
+    s.addShape(pptx.ShapeType.rect, { x: bx, y: y + rh * 0.18, w: b, h: b, fill: { color: 'FFFFFF' }, line: { color: PPT_INK, width: 1.75 } });
+    s.addText('Done', { x: x0 + rw - doneW, y: y + rh * 0.18 + b + 0.02, w: doneW, h: Math.max(0.2, rh * 0.3), fontFace: 'Arial', fontSize: portrait ? 12 : 9, bold: true, color: PPT_INK, align: 'center', valign: 'top', margin: 0 });
   });
   // Slide B: pupil guide, "I am learning to…" per phase
   const g = pptx.addSlide(); g.background = { color: PPT_BG };
-  g.addText('What I am learning today', { x: 0.4, y: 0.2, w: 9.2, h: 0.5, fontFace: 'Georgia', fontSize: 22, bold: true, color: PPT_INK });
+  g.addText('What I am learning today', { x: 0.4, y: 0.2, w: W - 0.8, h: 0.5, fontFace: 'Georgia', fontSize: 22, bold: true, color: PPT_INK });
+  const gh = (H - 1.1) / lesson.phases.length;
   lesson.phases.forEach((ph, i) => {
-    const p = PHASE[ph.key], y = 0.85 + i * 0.75;
-    g.addImage({ data: ICONS[p.key], x: 0.4, y, w: 0.6, h: 0.6 });
-    pptChevron(pptx, g, p, 1.1, y + 0.1, 1.85, 0.4);
-    g.addText(String(ph.learning || ''), { x: 3.1, y, w: 6.5, h: 0.6, fontFace: 'Arial', fontSize: 15, color: PPT_INK, valign: 'middle', fit: 'shrink' });
+    const p = PHASE[ph.key], y = 0.85 + i * gh, sz = Math.min(0.6, gh * 0.8);
+    g.addImage({ data: ICONS[p.key], x: 0.4, y, w: sz, h: sz });
+    pptChevron(pptx, g, p, 1.1, y + sz / 2 - 0.2, 1.85, 0.4);
+    g.addText(String(ph.learning || ''), { x: 3.1, y, w: W - 3.5, h: sz, fontFace: 'Arial', fontSize: 15, color: PPT_INK, valign: 'middle', fit: 'shrink' });
   });
 }
 async function buildPptx(lesson, opts = {}) {
   await loadLib('pptx');
-  const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_16x9'; pptx.title = lesson.title || 'Lesson';
+  const pptx = new PptxGenJS(); pptx.title = lesson.title || 'Lesson';
+  if (opts.boardOnly) { pptx.defineLayout({ name: 'A4P', width: 8.27, height: 11.69 }); pptx.layout = 'A4P'; } else pptx.layout = 'LAYOUT_16x9';
   if (!opts.boardOnly) {
     const t = pptx.addSlide(); t.background = { color: PPT_BG };
     t.addText(lesson.title || 'Lesson', { x: 0.6, y: 1.3, w: 8.8, h: 1.2, fontFace: 'Georgia', fontSize: 36, bold: true, color: PPT_INK });
@@ -915,7 +924,7 @@ async function buildPptx(lesson, opts = {}) {
       await pptChevron(pptx, s, p, 0.12, 0.12, 1.85, 0.38);
     }
   }
-  addBoardSlides(pptx, lesson, opts);
+  addBoardSlides(pptx, lesson, opts.boardOnly ? { ...opts, W: 8.27, H: 11.69 } : opts);
   return pptx.write({ outputType: 'blob' });
 }
 
@@ -1285,7 +1294,7 @@ $$('[data-dl]').forEach(b => b.onclick = async () => {
     if (k === 'pptx-tb') downloadBlob(await buildPptx(ACTIVE, { boardOnly: true, targets: pupilTargets(), learner: o.learner }), name + '-task-board.pptx');
     if (k === 'print-tm') printHTML(renderTeacherMap(), 'PLIM target map', true);
     if (k === 'print-tc') printHTML(renderTargetCard(), 'My targets', false);
-    if (k === 'print-tb') printHTML(renderBoard(ACTIVE, { targets: pupilTargets(), learner: o.learner }), 'Task board', true);
+    if (k === 'print-tb') printHTML(renderBoard(ACTIVE, { targets: pupilTargets(), learner: o.learner }), 'Task board', false);
     if (k === 'print-ws') printHTML(renderWorksheet(LESSON, { targets: pupilTargets(), learner: o.learner }), 'Worksheet', false);
   } catch (e) { toast('Could not build the file: ' + e.message); }
   b.disabled = false; b.innerHTML = label;
