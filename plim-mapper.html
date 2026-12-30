@@ -983,16 +983,49 @@ function parsePLIM(text) {
   let domain = 'Targets';
   text.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
     if (/^%|^\d+\s*%$/.test(line)) return;
+    // keep an existing ID such as "I5" or "CM4:" at the start of a line
+    const idm = line.match(/^([A-Z]{1,3}\d{1,2})[\s:.)-]+(.*)$/);
     const bullet = /^([-•*▪◦●–]|\d+[.)])\s*/.test(line);
-    const clean = line.replace(/^([-•*▪◦●–]|\d+[.)])\s*/, '').replace(/\s*\d+\s*%$/, '').trim();
+    let clean = (idm ? idm[2] : line).replace(/^([-•*▪◦●–]|\d+[.)])\s*/, '').replace(/\s*\d+\s*%$/, '').trim();
     if (!clean) return;
-    const isTarget = bullet || /^i\s+(can|will|am)\b/i.test(clean) || clean.split(/\s+/).length > 7 || /[.!?]$/.test(clean);
+    const dm = clean.match(/^(My\s+\w+)\s*:\s*(.+)$/i);
+    if (dm && /^i\s+(can|will|am)\b/i.test(dm[2])) { domain = titleCase(dm[1]); clean = dm[2]; }
+    const isTarget = idm || bullet || /^i\s+(can|will|am)\b/i.test(clean) || clean.split(/\s+/).length > 7 || /[.!?]$/.test(clean);
     if (!isTarget) { domain = titleCase(clean.replace(/[:\-]+$/, '')); return; }
-    const pre = domainPrefix(domain, used);
-    count[pre] = (count[pre] || 0) + 1;
-    out.push({ id: pre + count[pre], domain, text: clean, private: false });
+    let id;
+    if (idm) { id = idm[1]; used[id.replace(/\d+$/, '')] = domain; }
+    else { const pre = domainPrefix(domain, used); count[pre] = (count[pre] || 0) + 1; id = pre + count[pre]; }
+    out.push({ id, domain, text: clean, private: false });
   });
+  // make IDs unique
+  const seen = {}; out.forEach(t => { if (seen[t.id]) t.id = t.id + 'b'; seen[t.id] = 1; });
   return out;
+}
+
+
+/* Make the AI's mapping reply line up with the real target IDs and phase keys */
+const PHASE_ALIASES = { 'do now': 'do_now', 'donow': 'do_now', 'do_now': 'do_now', '1': 'do_now', 'engage': 'engage', '2': 'engage', 'learn': 'learn', '3': 'learn', 'build': 'build', '4': 'build', 'apply': 'apply', '5': 'apply', 'review': 'review', '6': 'review' };
+function normPhase(v) {
+  const k = String(v || '').toLowerCase().replace(/^\d\.\s*/, '').replace(/[^a-z0-9_ ]/g, '').trim();
+  return PHASE_ALIASES[k] || PHASE_ALIASES[k.replace(/_/g, ' ')] || (PHASE[k] ? k : null);
+}
+function normId(v, targets) {
+  const raw = String(v || '').trim();
+  const head = (raw.match(/^[A-Za-z]{1,3}\d{1,2}b?/) || [raw])[0].toUpperCase();
+  const t = targets.find(x => x.id.toUpperCase() === head) || targets.find(x => x.id.toUpperCase() === raw.toUpperCase());
+  return t ? t.id : null;
+}
+function cleanMappings(list, targets) {
+  if (typeof list === 'string') { try { list = JSON.parse(list); } catch (_) { list = []; } }
+  if (!Array.isArray(list)) list = [];
+  const seenP = new Set(), seenT = new Set(), out = [];
+  list.forEach(m => {
+    if (!m || typeof m !== 'object') return;
+    const phase = normPhase(m.phase), id = normId(m.id ?? m.target_id ?? m.target, targets);
+    if (!phase || !id || seenP.has(phase) || seenT.has(id)) return;
+    seenP.add(phase); seenT.add(id); out.push({ ...m, phase, id });
+  });
+  return out.sort((a, b) => PHASE[a.phase].num - PHASE[b.phase].num);
 }
 function renderTargets() {
   const box = $('#targets');
@@ -1076,9 +1109,9 @@ $('#go').onclick = async () => {
   setSteps(['Reading the activities in each phase', 'Matching targets to activities', 'Building the map, strip and task board']);
   step(0, 'done'); step(1, 'busy');
   try {
-    const r = await askClaude(`You are an experienced UK teacher in a specialist SEMH setting. Map ONE learner's PLIM (Personalised Learning Intention Map) targets to the activities of ONE DELBAR lesson, for adaptive practice.
+    const mapPrompt = `You are an experienced UK teacher in a specialist SEMH setting. Map ONE learner's PLIM (Personalised Learning Intention Map) targets to the activities of ONE DELBAR lesson, for adaptive practice.
 
-PLIM targets (ID [domain]: target):
+PLIM targets (ID [domain]: target). Use these IDs exactly:
 ${safeTargets}
 
 The lesson:
@@ -1105,19 +1138,22 @@ Rules:
 ${STYLE_RULES}
 
 Respond ONLY with valid JSON, no preamble:
-{"title":"short lesson title","activities":{${PHASES.map(p => `"${p.key}":{"activity":"6 words or fewer","learning":"I am learning to …"}`).join(',')}},"mappings":[{"phase":"do_now","id":"I2","look_for":"","prompt":"","pupil_text":"","tweak":""}]}`, 1400);
+{"title":"short lesson title","activities":{${PHASES.map(p => `"${p.key}":{"activity":"6 words or fewer","learning":"I am learning to …"}`).join(',')}},"mappings":[{"phase":"do_now","id":"I2","look_for":"","prompt":"","pupil_text":"","tweak":""}]}`;
+    let r = await askClaude(mapPrompt, 1400);
+    let good = cleanMappings(r.mappings, TARGETS);
+    if (!good.length) {
+      // one retry that spells out the valid IDs and phase keys
+      r = await askClaude(mapPrompt + `\n\nYour last reply had no usable mappings. Use only these target IDs: ${TARGETS.map(t => t.id).join(', ')}. Use only these phase keys: ${PHASES.map(p => p.key).join(', ')}.`, 1400);
+      good = cleanMappings(r.mappings, TARGETS);
+    }
     step(1, 'done'); step(2, 'busy');
 
     ACTIVE = LESSON ? LESSON : {
       title: r.title || 'Lesson', keywords: [],
       phases: PHASES.map(p => ({ key: p.key, title: r.activities?.[p.key]?.activity || '', board_card: r.activities?.[p.key]?.activity || '', learning: r.activities?.[p.key]?.learning || '' }))
     };
-    const byId = Object.fromEntries(TARGETS.map(t => [t.id, t]));
-    const seen = new Set();
-    MAPS = (r.mappings || []).filter(m => byId[m.id] && PHASE[m.phase] && !seen.has(m.phase) && seen.add(m.phase))
-      .map(m => ({ ...m, activity: ACTIVE.phases.find(p => p.key === m.phase)?.title || r.activities?.[m.phase]?.activity || '' }))
-      .sort((a, b) => PHASE[a.phase].num - PHASE[b.phase].num);
-    if (!MAPS.length) throw new Error('No usable mappings came back');
+    MAPS = good.map(m => ({ ...m, activity: ACTIVE.phases.find(p => p.key === m.phase)?.title || r.activities?.[m.phase]?.activity || '' }));
+    if (!MAPS.length) throw new Error('The AI could not match these targets to the lesson. Check each target is on its own line, then try again');
     showResults(); step(2, 'done');
   } catch (e) {
     $('#err').innerHTML = esc('Something went wrong: ' + e.message) + '<br>Please try again.';
